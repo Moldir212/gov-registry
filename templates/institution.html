@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}{{ institution.name }} · Unified State Registry{% endblock %}
+
+{% block styles %}
+<style>
+    .facts {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 6px 20px;
+        margin: 0;
+        font-size: 15px;
+    }
+    .facts dt { color: var(--ink-soft); }
+    .facts dd { margin: 0; font-weight: 600; }
+    .facts a { color: var(--gov-blue); }
+    td.action { text-align: right; white-space: nowrap; }
+</style>
+{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="{{ _("Breadcrumb") }}">
+    <a href="/">{{ _("Home") }}</a> / <a href="/directory">{{ _("Directory") }}</a> /
+    {% if institution.ministry_id %}<a href="/directory/ministry/{{ institution.ministry_id }}">{{ institution.ministry }}</a> /{% endif %}
+    {{ institution.name }}
+</nav>
+
+<header class="page-head">
+    <h1>{{ institution.name }}</h1>
+    <dl class="facts">
+        <dt>{{ _("Type") }}</dt>
+        <dd>{{ _(category_names.get(institution.type, institution.type)) }}</dd>
+        <dt>{{ _("Address") }}</dt>
+        <dd>{{ institution.address or "—" }}, {{ institution.city }}</dd>
+        <dt>{{ _("Phone") }}</dt>
+        <dd>{{ institution.phone or "—" }}</dd>
+        {% if institution.ministry %}
+        <dt>{{ _("Ministry") }}</dt>
+        <dd><a href="/directory/ministry/{{ institution.ministry_id }}">{{ institution.ministry }}</a></dd>
+        {% endif %}
+    </dl>
+</header>
+
+<h2 class="section-title">{{ _("Services") }} <span class="muted">({{ services | length }})</span></h2>
+{% if services %}
+<div class="panel table-scroll">
+    <table>
+        <thead><tr><th>{{ _("Service") }}</th><th class="num">{{ _("Fee") }}</th><th></th></tr></thead>
+        <tbody>
+            {% for s in services %}
+            <tr>
+                <td>{{ s.service_name }}{% if s.description %}<small>{{ s.description }}</small>{% endif %}</td>
+                <td class="num">{{ s.fee | fmt_fee }}</td>
+                <td class="action"><a class="btn btn-small" href="/apply/{{ s.service_id }}">{{ _("Apply") }}</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p class="empty">{{ _("This institution does not provide services online yet.") }}</p>
+{% endif %}
+
+<h2 class="section-title">{{ _("Staff") }} <span class="muted">({{ officials | length }})</span></h2>
+{% if officials %}
+<div class="panel table-scroll">
+    <table>
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Position") }}</th><th>{{ _("Phone") }}</th><th>{{ _("Email") }}</th></tr></thead>
+        <tbody>
+            {% for o in officials %}
+            <tr>
+                <td>{{ o.full_name }}</td>
+                <td>{{ o.position }}</td>
+                <td class="code">{{ o.phone or "—" }}</td>
+                <td>{% if o.email %}<a href="mailto:{{ o.email }}">{{ o.email }}</a>{% else %}—{% endif %}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p class="empty">{{ _("No staff are registered at this institution.") }}</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{# Шаги статуса заявки. Подключение:
+   {% from "_steps.html" import status_steps %} ... {{ status_steps(a.status, steps) }} #}
+{% macro status_steps(status, steps) -%}
+{% set labels = {"pending": _("Submitted"), "in_progress": _("In progress"), "approved": _("Approved"), "completed": _("Completed")} %}
+{% set current = steps.index(status) if status in steps else -1 %}
+<ol class="steps{% if status == 'rejected' %} steps-rejected{% endif %}">
+    {% for s in steps %}
+    {% set state = "done" if (current >= 0 and loop.index0 < current) else ("current" if loop.index0 == current else "todo") %}
+    <li class="step step-{{ state }}"{% if state == "current" %} aria-current="step"{% endif %}>
+        <span class="step-dot" aria-hidden="true">{% if state == "done" %}✓{% else %}{{ loop.index }}{% endif %}</span>
+        <span class="step-label">{{ labels[s] }}</span>
+    </li>
+    {% endfor %}
+</ol>
+{% if status == "rejected" %}
+<p class="steps-note">{{ _("This application was rejected. You can submit a new application for the same service.") }}</p>
+{% endif %}
+<style>
+    .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat({{ steps | length }}, 1fr); }
+    .step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: 14px; color: var(--ink-soft); }
+    .step::before { content: ""; position: absolute; top: 12px; left: -50%; width: 100%; height: 2px; background: var(--line); z-index: 0; }
+    .step:first-child::before { display: none; }
+    .step-dot { position: relative; z-index: 1; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 12px; background: var(--paper); border: 2px solid var(--line); color: var(--ink-soft); }
+    .step-done .step-dot { background: var(--ok); border-color: var(--ok); color: var(--page); }
+    .step-done::before, .step-current::before { background: var(--ok); }
+    .step-current .step-dot { border-color: var(--primary); color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+    .step-current .step-label { color: var(--ink); font-weight: 600; }
+    .steps-rejected .step-dot { border-style: dashed; }
+    .steps-note { margin: 14px 0 0; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--error-bg); color: var(--error); font-weight: 600; font-size: 15px; }
+    @media (max-width: 520px) { .step-label { font-size: 12px; } }
+</style>
+{%- endmacro %}

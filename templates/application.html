@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% from "_forms.html" import field_error, described, error_summary with context %}
+{% from "_steps.html" import status_steps with context %}
+
+{% block title %}{{ a.application_id | app_ref }} · {{ _("Staff workspace") }}{% endblock %}
+
+{% block styles %}
+<style>
+    .app-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+    .app-head h1 { font-size: 30px; margin: 6px 0 6px; line-height: 1.2; }
+    .app-head p { margin: 0; color: var(--ink-soft); }
+    .ref-pill { font-weight: 600; font-size: 13px; color: var(--primary-dark); background: var(--primary-soft); padding: 4px 10px; border-radius: 6px; }
+    .app-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; }
+    .card + .card { margin-top: 24px; }
+    .card h2 { font-size: 18px; margin: 0 0 16px; }
+    .kv { display: grid; grid-template-columns: 150px 1fr; margin: 0; }
+    .kv dt, .kv dd { margin: 0; padding: 9px 0; border-top: 1px solid var(--line-soft); }
+    .kv dt { color: var(--ink-soft); }
+    .kv dd { font-weight: 600; }
+    .kv dd form { display: inline; }
+    .link-btn { font: inherit; font-weight: 600; color: var(--primary); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+    .status-actions { display: flex; flex-direction: column; gap: 10px; }
+    .status-actions .btn { width: 100%; }
+    .final { margin: 0; color: var(--ink-soft); font-size: 15px; }
+    .doc-issued { padding: 14px 16px; border-radius: var(--radius-sm); background: var(--ok-soft); }
+    .doc-issued strong { color: var(--ok); display: block; margin-bottom: 4px; }
+    .card .field { margin-bottom: 16px; }
+    @media (max-width: 900px) { .app-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .kv { grid-template-columns: 1fr; } .kv dd { border-top: 0; padding-top: 0; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="{{ _("Breadcrumb") }}">
+    <a href="/">{{ _("Home") }}</a> / <a href="/workspace">{{ _("Staff workspace") }}</a> / {{ a.application_id | app_ref }}
+</nav>
+
+{% if notice %}<div class="notice" role="status">✓ {{ _(notice) }}</div>{% endif %}
+{{ error_summary() }}
+
+<div class="app-head">
+    <div>
+        <span class="ref-pill">{{ a.application_id | app_ref }}</span>
+        <h1>{{ a.service_name }}</h1>
+        <p>{{ a.institution or "—" }}{% if a.city %}, {{ a.city }}{% endif %}</p>
+    </div>
+    <span class="status status-{{ a.status }}">{{ a.status | status_label }}</span>
+</div>
+
+<div class="card">{{ status_steps(a.status, steps) }}</div>
+
+<div class="app-grid section-gap">
+    <div>
+        <section class="card">
+            <h2>{{ _("Application") }}</h2>
+            <dl class="kv">
+                <dt>{{ _("Applicant") }}</dt>
+                <dd>
+                    {{ a.full_name }}
+                    <form action="/search" method="post"><input type="hidden" name="inn" value="{{ a.iin }}"> · <button class="link-btn" type="submit">{{ _("IIN") }} {{ a.iin }}</button></form>
+                </dd>
+                <dt>{{ _("Submitted") }}</dt>
+                <dd>{{ a.application_date | fmt_date }}</dd>
+                <dt>{{ _("Priority") }}</dt>
+                <dd>{{ a.priority or "—" }}{% if a.priority %} <span class="muted" style="font-size:14px">{{ _("of 5 (1 is the most urgent)") }}</span>{% endif %}</dd>
+                <dt>{{ _("Service type") }}</dt>
+                <dd>{{ a.service_type or "—" }}</dd>
+                <dt>{{ _("Fee") }}</dt>
+                <dd>{{ a.fee | fmt_fee }}</dd>
+                <dt>{{ _("Comment") }}</dt>
+                <dd>{{ a.comment or _("No comment") }}</dd>
+            </dl>
+        </section>
+
+        <section class="card">
+            <h2>{{ _("Document") }}</h2>
+            {% if document %}
+            <div class="doc-issued">
+                <strong>{{ document.document_type }} · {{ document.status | status_label }}</strong>
+                {{ _("No.") }} {{ document.document_number or "—" }}<br>
+                {{ _("Issued") }} {{ document.issue_date | fmt_date }}{% if document.expiry_date %}, {{ _("valid until") }} {{ document.expiry_date | fmt_date }}{% endif %}<br>
+                {% if document.official %}{{ _("Processed by") }} {{ document.official }}{% if document.position %}, {{ document.position }}{% endif %}{% endif %}
+            </div>
+            <div class="actions" style="margin-top:14px">
+                <a class="btn" href="/documents/{{ document.document_id }}">{{ _("Open document") }}</a>
+            </div>
+            {% elif can_issue %}
+            <form method="post" action="/workspace/applications/{{ a.application_id }}/document" novalidate>
+                <div class="field{% if errors.document_type %} has-error{% endif %}">
+                    <label for="document_type">{{ _("Document type") }}</label>
+                    {{ field_error("document_type") }}
+                    <input type="text" id="document_type" name="document_type"
+                           value="{{ form.document_type or a.service_name }}"{{ described("document_type") }}>
+                </div>
+                <div class="field{% if errors.document_number %} has-error{% endif %}">
+                    <label for="document_number">{{ _("Document number") }}</label>
+                    <p class="hint" id="document_number-hint">{{ _("Must be unique") }}</p>
+                    {{ field_error("document_number") }}
+                    <input class="w-inn" type="text" id="document_number" name="document_number" style="text-transform:uppercase"
+                           value="{{ form.document_number or ('DOC-%d-%s' | format(a.application_id, today.replace('-', ''))) }}"{{ described("document_number", hint=True) }}>
+                </div>
+                <div class="field{% if errors.expiry_date %} has-error{% endif %}">
+                    <label for="expiry_date">{{ _("Valid until") }} <span class="optional">{{ _("(optional)") }}</span></label>
+                    {{ field_error("expiry_date") }}
+                    <input class="w-date" type="date" id="expiry_date" name="expiry_date" min="{{ today }}"
+                           value="{{ form.expiry_date or '' }}"{{ described("expiry_date") }}>
+                </div>
+                <div class="field{% if errors.processed_by %} has-error{% endif %}">
+                    <label for="processed_by">{{ _("Issued by") }}</label>
+                    {{ field_error("processed_by") }}
+                    {% if officials %}
+                    <select id="processed_by" name="processed_by"{{ described("processed_by") }}>
+                        <option value="">{{ _("Select an official") }}</option>
+                        {% for o in officials %}
+                        <option value="{{ o.official_id }}" {% if form.processed_by == o.official_id | string %}selected{% endif %}>{{ o.full_name }}, {{ o.position }}</option>
+                        {% endfor %}
+                    </select>
+                    {% else %}
+                    <p class="hint">{{ _("This institution has no staff in the register, so a document cannot be issued here.") }}</p>
+                    {% endif %}
+                </div>
+                {% if officials %}<button type="submit" class="btn">{{ _("Issue document") }}</button>{% endif %}
+            </form>
+            {% else %}
+            <p class="final">{{ _("A document can be issued after the application is approved.") }}</p>
+            {% endif %}
+        </section>
+    </div>
+
+    <aside class="card">
+        <h2>{{ _("Change status") }}</h2>
+        {% if actions %}
+        <div class="status-actions">
+            {% for value, label in actions %}
+            <form method="post" action="/workspace/applications/{{ a.application_id }}/status">
+                <input type="hidden" name="new_status" value="{{ value }}">
+                <button type="submit" class="btn{% if value == 'rejected' %} btn-danger{% elif not loop.first %} btn-secondary{% endif %}">{{ _(label) }}</button>
+            </form>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="final">{{ _("This application is {status}. Its status can no longer be changed.").format(status=a.status | status_label | lower) }}</p>
+        {% endif %}
+    </aside>
+</div>
+{% endblock %}

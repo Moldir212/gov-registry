@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("Citizens") }} · {{ _("Staff workspace") }}{% endblock %}
+
+{% block styles %}
+<style>
+    .ws-tabs { display: flex; gap: 6px; margin-bottom: 20px; }
+    .ws-tabs a { padding: 8px 14px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 15px; color: var(--ink-soft); border: 1px solid var(--line); background: var(--paper); }
+    .ws-tabs a[aria-current="page"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+    .toolbar .input { max-width: 380px; }
+</style>
+{% endblock %}
+
+{% macro qs(pg) -%}?q={{ q | urlencode }}&page={{ pg }}{%- endmacro %}
+
+{% block content %}
+<header class="page-head">
+    <h1>{{ _("Staff workspace") }}</h1>
+    <p>{{ _("Find a citizen and open their registry extract.") }}</p>
+</header>
+
+<nav class="ws-tabs" aria-label="{{ _("Workspace sections") }}">
+    <a href="/workspace">{{ _("Applications") }}</a>
+    <a href="/citizens" aria-current="page">{{ _("Citizens") }}</a>
+    <a href="/citizens/new">{{ _("Add a citizen") }}</a>
+</nav>
+
+<form class="toolbar" method="get" action="/citizens" role="search">
+    <label for="q" style="position:absolute;left:-9999px">{{ _("Search citizens") }}</label>
+    <input class="input" type="search" id="q" name="q" value="{{ q }}" placeholder="{{ _("Name, IIN or email") }}" autocomplete="off">
+    <button type="submit" class="btn btn-small">{{ _("Search") }}</button>
+    {% if q %}<a class="btn btn-small btn-secondary" href="/citizens">{{ _("Reset") }}</a>{% endif %}
+</form>
+
+{% if rows %}
+<div class="panel table-scroll">
+    <table>
+        <thead>
+            <tr>
+                <th>{{ _("Citizen") }}</th>
+                <th>{{ _("IIN") }}</th>
+                <th>{{ _("Date of birth") }}</th>
+                <th>{{ _("Phone") }}</th>
+                <th class="num">{{ _("Applications") }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for c in rows %}
+            <tr class="row-link" onclick="location.href='/citizens/{{ c.iin }}'">
+                <td><a href="/citizens/{{ c.iin }}">{{ c.full_name }}</a>{% if c.address %}<small>{{ c.address }}</small>{% endif %}</td>
+                <td class="code">{{ c.iin }}</td>
+                <td class="code">{{ c.birth_date.strftime("%d.%m.%Y") }}</td>
+                <td class="code">{{ c.phone or "—" }}</td>
+                <td class="num">{{ c.applications }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<div class="pager">
+    <span>{{ _("Citizens") }}: {{ total }} · {{ _("page {page} of {pages}").format(page=page, pages=pages) }}</span>
+    <div class="pager-links">
+        {% if page > 1 %}<a class="btn btn-small btn-secondary" href="{{ qs(page - 1) }}">{{ _("Previous") }}</a>{% endif %}
+        {% if page < pages %}<a class="btn btn-small btn-secondary" href="{{ qs(page + 1) }}">{{ _("Next") }}</a>{% endif %}
+    </div>
+</div>
+{% else %}
+<p class="empty">{{ _("No citizens match “{q}”.").format(q=q) }} <a href="/citizens/new">{{ _("Add a citizen") }}</a></p>
+{% endif %}
+{% endblock %}

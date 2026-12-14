@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("Application submitted") }} · {{ _("Unified State Registry") }}{% endblock %}
+
+{% block content %}
+<nav class="crumbs no-print" aria-label="{{ _("Breadcrumb") }}">
+    <a href="/">{{ _("Home") }}</a> / <a href="/services/{{ service.category }}">{{ _("Services") }}</a> / {{ _("Application submitted") }}
+</nav>
+
+<div class="done">
+    <div class="confirmation" role="status">
+        <h1>{{ _("Application submitted") }}</h1>
+        <p>{{ _("Your reference number") }}
+            <span class="ref">{{ reference }}</span>
+        </p>
+    </div>
+
+    <div class="summary">
+        <h2>{{ _("Application details") }}</h2>
+        <dl>
+            <dt>{{ _("Service") }}</dt>
+            <dd>{{ service.service_name }}</dd>
+            <dt>{{ _("Institution") }}</dt>
+            <dd>{{ service.institution or "—" }}{% if service.city %}, {{ service.city }}{% endif %}</dd>
+            <dt>{{ _("Applicant") }}</dt>
+            <dd>{{ citizen.full_name }} ({{ _("IIN") }} {{ citizen.iin }})</dd>
+            <dt>{{ _("Date") }}</dt>
+            <dd>{{ application.application_date | fmt_date }}</dd>
+            <dt>{{ _("Status") }}</dt>
+            <dd><span class="status status-{{ application.status }}">{{ application.status | status_label }}</span></dd>
+            <dt>{{ _("Fee") }}</dt>
+            <dd>{{ service.fee | fmt_fee }}</dd>
+            {% if application.comment %}
+            <dt>{{ _("Comment") }}</dt>
+            <dd>{{ application.comment }}</dd>
+            {% endif %}
+        </dl>
+
+        <h2>{{ _("What happens next") }}</h2>
+        <ol>
+            <li>{{ _("The institution reviews your application and changes its status to “In progress”.") }}</li>
+            <li>{{ _("You can check the status at any time in your registry extract.") }}</li>
+            <li>{{ _("When the application is approved, any issued document appears in the extract too.") }}</li>
+        </ol>
+
+        <div class="actions no-print">
+            <form action="/search" method="post">
+                <input type="hidden" name="inn" value="{{ citizen.iin }}">
+                <button type="submit" class="btn">{{ _("View my registry extract") }}</button>
+            </form>
+            <button type="button" class="btn btn-secondary" onclick="window.print()">{{ _("Print confirmation") }}</button>
+        </div>
+    </div>
+</div>
+{% endblock %}

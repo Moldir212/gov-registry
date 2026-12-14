@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("Staff workspace") }} · {{ _("Unified State Registry") }}{% endblock %}
+
+{% block styles %}
+<style>
+    .ws-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+    .ws-head .page-head { margin: 0; }
+    .ws-tabs { display: flex; gap: 6px; margin-bottom: 20px; }
+    .ws-tabs a { padding: 8px 14px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 15px; color: var(--ink-soft); border: 1px solid var(--line); background: var(--paper); }
+    .ws-tabs a[aria-current="page"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+
+    .status-filter { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0 0 16px; padding: 0; }
+    .status-filter a {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 7px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--paper);
+        text-decoration: none; color: var(--ink); font-size: 14px; font-weight: 600;
+    }
+    .status-filter a span { font-variant-numeric: tabular-nums; color: var(--ink-soft); font-weight: 500; }
+    .status-filter a[aria-current="true"] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); }
+
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+    .toolbar .input { max-width: 340px; }
+    .toolbar select.input { max-width: 260px; }
+    .prio { display: inline-block; min-width: 26px; text-align: center; font-weight: 600; font-size: 13px; padding: 2px 6px; border-radius: 6px; background: var(--surface-2); color: var(--ink-soft); }
+    .prio-1, .prio-2 { background: var(--error-bg); color: var(--error); }
+</style>
+{% endblock %}
+
+{% macro qs(st=status, cat=category, query=q, pg=1) -%}
+?status={{ st }}&category={{ cat }}&q={{ query | urlencode }}&page={{ pg }}
+{%- endmacro %}
+
+{% block content %}
+<div class="ws-head">
+    <header class="page-head">
+        <h1>{{ _("Staff workspace") }}</h1>
+        <p>{{ _("Review applications, change their status and issue documents.") }}</p>
+    </header>
+</div>
+
+<nav class="ws-tabs" aria-label="{{ _("Workspace sections") }}">
+    <a href="/workspace" aria-current="page">{{ _("Applications") }}</a>
+    <a href="/citizens">{{ _("Citizens") }}</a>
+    <a href="/citizens/new">{{ _("Add a citizen") }}</a>
+</nav>
+
+<ul class="status-filter" aria-label="{{ _("Filter by status") }}">
+    <li><a href="{{ qs(st='') }}" {% if not status %}aria-current="true"{% endif %}>{{ _("All") }} <span>{{ counts.values() | sum }}</span></a></li>
+    {% for key in ["pending", "in_progress", "approved", "completed", "rejected"] %}{% set label = status_labels[key] %}
+    <li><a href="{{ qs(st=key) }}" {% if status == key %}aria-current="true"{% endif %}>{{ _(label) }} <span>{{ counts.get(key, 0) }}</span></a></li>
+    {% endfor %}
+</ul>
+
+<form class="toolbar" method="get" action="/workspace" role="search">
+    <input type="hidden" name="status" value="{{ status }}">
+    <label class="visually-hidden" for="q" style="position:absolute;left:-9999px">{{ _("Search applications") }}</label>
+    <input class="input" type="search" id="q" name="q" value="{{ q }}" placeholder="{{ _("Name, IIN, service or APP-number") }}" autocomplete="off">
+    <label for="category" style="position:absolute;left:-9999px">{{ _("Category") }}</label>
+    <select class="input" id="category" name="category">
+        <option value="">{{ _("All categories") }}</option>
+        {% for c in categories %}
+        <option value="{{ c.type }}" {% if c.type == category %}selected{% endif %}>{{ _(c.name) }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-small">{{ _("Apply filters") }}</button>
+    {% if q or category or status %}<a class="btn btn-small btn-secondary" href="/workspace">{{ _("Reset") }}</a>{% endif %}
+</form>
+
+{% if rows %}
+<div class="panel table-scroll">
+    <table>
+        <thead>
+            <tr>
+                <th>{{ _("No.") }}</th>
+                <th>{{ _("Date") }}</th>
+                <th>{{ _("Citizen") }}</th>
+                <th>{{ _("Service") }}</th>
+                <th class="num">{{ _("Priority") }}</th>
+                <th>{{ _("Status") }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rows %}
+            <tr class="row-link" onclick="location.href='/workspace/applications/{{ r.application_id }}'">
+                <td class="code"><a href="/workspace/applications/{{ r.application_id }}">{{ r.application_id | app_ref }}</a></td>
+                <td class="code">{{ r.application_date.strftime("%d.%m.%Y") }}</td>
+                <td>{{ r.full_name }}<small>{{ r.iin }}</small></td>
+                <td>{{ r.service_name }}{% if r.institution %}<small>{{ r.institution }}{% if r.city %}, {{ r.city }}{% endif %}</small>{% endif %}</td>
+                <td class="num">{% if r.priority %}<span class="prio prio-{{ r.priority }}" title="{{ _("1 is the most urgent") }}">{{ r.priority }}</span>{% else %}—{% endif %}</td>
+                <td><span class="status status-{{ r.status }}">{{ r.status | status_label }}</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<div class="pager">
+    <span>{{ _("Applications") }}: {{ total }} · {{ _("page {page} of {pages}").format(page=page, pages=pages) }}</span>
+    <div class="pager-links">
+        {% if page > 1 %}<a class="btn btn-small btn-secondary" href="{{ qs(pg=page - 1) }}">{{ _("Previous") }}</a>{% endif %}
+        {% if page < pages %}<a class="btn btn-small btn-secondary" href="{{ qs(pg=page + 1) }}">{{ _("Next") }}</a>{% endif %}
+    </div>
+</div>
+{% else %}
+<p class="empty">{{ _("No applications match these filters.") }} <a href="/workspace">{{ _("Show all applications") }}</a></p>
+{% endif %}
+{% endblock %}

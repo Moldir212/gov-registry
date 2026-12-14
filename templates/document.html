@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}{{ d.document_type }} № {{ d.document_number or d.document_id }} · {{ _("Unified State Registry") }}{% endblock %}
+
+{% block styles %}
+<style>
+    .doc-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    .doc-toolbar .crumbs { margin: 0; }
+    .doc-toolbar .actions { margin: 0; }
+
+    /* A4 sheet: always light, like a paper document */
+    .a4 {
+        --paper: #FFFFFF; --ink: #1A2430; --ink-soft: #5A6672; --line: #D6DDE4; --line-soft: #E9EEF2;
+        --navy: #1D3A5C; --bronze: #B07B4C;
+        width: 100%;
+        max-width: 794px;            /* ширина A4 при 96 dpi */
+        min-height: 1050px;
+        margin: 0 auto;
+        background: var(--paper);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        box-shadow: 0 18px 40px -24px rgba(16, 34, 49, .35);
+        padding: 56px 64px 48px;
+        display: flex;
+        flex-direction: column;
+        font-size: 15px;
+    }
+
+    .doc-head { display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: start; padding-bottom: 20px; border-bottom: 2px solid var(--navy); }
+    .doc-mark { width: 54px; height: 54px; border-radius: 12px; background: var(--bronze); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 14px; letter-spacing: .05em; }
+    .doc-org { font-size: 13px; color: var(--ink-soft); line-height: 1.45; }
+    .doc-org b { display: block; font-size: 16px; color: var(--navy); margin: 2px 0; }
+    .doc-meta { text-align: right; font-size: 13px; color: var(--ink-soft); line-height: 1.6; white-space: nowrap; }
+    .doc-meta b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+    .doc-title { text-align: center; margin: 44px 0 6px; font-size: 26px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--navy); }
+    .doc-subtitle { text-align: center; margin: 0 0 34px; color: var(--ink-soft); font-size: 14px; }
+
+    .doc-text { margin: 0 0 22px; line-height: 1.7; }
+    .doc-fields { display: grid; grid-template-columns: 210px 1fr; margin: 0 0 8px; border-top: 1px solid var(--line-soft); }
+    .doc-fields dt, .doc-fields dd { margin: 0; padding: 9px 0; border-bottom: 1px solid var(--line-soft); }
+    .doc-fields dt { color: var(--ink-soft); }
+    .doc-fields dd { font-weight: 600; }
+
+    .doc-invalid { margin: 0 0 22px; padding: 12px 14px; border: 2px solid #B42318; color: #B42318; border-radius: 6px; font-weight: 700; text-align: center; }
+
+    .doc-sign { margin-top: auto; padding-top: 48px; display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end; }
+    .sign-block { font-size: 14px; }
+    .sign-block .pos { color: var(--ink-soft); }
+    .sign-line { display: flex; align-items: flex-end; gap: 14px; margin-top: 26px; }
+    .sign-line span:first-child { width: 170px; border-bottom: 1px solid var(--ink); height: 26px; position: relative; }
+    .sign-line span:first-child::after {           /* «подпись» */
+        content: ""; position: absolute; left: 22px; bottom: 4px; width: 110px; height: 22px;
+        border-bottom: 2px solid #2C4F86; border-radius: 0 0 60% 40%; transform: rotate(-6deg); opacity: .8;
+    }
+    .sign-line b { font-size: 15px; }
+
+    .stamp {
+        width: 150px; height: 150px; border-radius: 50%;
+        border: 3px solid #2C4F86; color: #2C4F86;
+        box-shadow: inset 0 0 0 5px #fff, inset 0 0 0 7px #2C4F86;
+        display: grid; place-items: center; text-align: center;
+        padding: 22px; transform: rotate(-9deg); opacity: .88;
+        font-size: 11px; font-weight: 700; line-height: 1.25; text-transform: uppercase;
+    }
+    .stamp em { display: block; font-style: normal; font-size: 18px; margin: 4px 0; letter-spacing: .08em; }
+
+    .doc-foot { margin-top: 36px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--ink-soft); }
+    .doc-foot b { color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+
+    @media (max-width: 720px) {
+        .a4 { padding: 28px 18px; min-height: 0; }
+        .doc-head { grid-template-columns: auto 1fr; }
+        .doc-meta { grid-column: 1 / -1; text-align: left; }
+        .doc-fields { grid-template-columns: 1fr; }
+        .doc-fields dt { padding-bottom: 0; border-bottom: 0; }
+        .doc-sign { grid-template-columns: 1fr; }
+        .stamp { justify-self: end; width: 120px; height: 120px; padding: 16px; }
+    }
+    @media print {
+        @page { size: A4; margin: 12mm; }
+        .shell { max-width: none; }
+        .a4 { border: 0; box-shadow: none; border-radius: 0; padding: 0; min-height: 0; max-width: none; }
+        .doc-sign { padding-top: 64px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="doc-toolbar no-print">
+    <nav class="crumbs" aria-label="{{ _("Breadcrumb") }}">
+        <a href="/">{{ _("Home") }}</a> / <a href="/workspace">{{ _("Staff workspace") }}</a> /
+        <a href="/workspace/applications/{{ d.application_id }}">{{ d.application_id | app_ref }}</a> / {{ _("Document") }}
+    </nav>
+    <div class="actions">
+        <a class="btn btn-secondary btn-small" href="/workspace/applications/{{ d.application_id }}">{{ _("Back to the application") }}</a>
+        <button type="button" class="btn btn-small" onclick="window.print()">{{ _("Print or save as PDF") }}</button>
+    </div>
+</div>
+
+<article class="a4" aria-label="{{ d.document_type }}">
+    <header class="doc-head">
+        <div class="doc-mark" aria-hidden="true">USR</div>
+        <div class="doc-org">
+            {% if d.ministry %}{{ d.ministry }}{% else %}{{ _("Unified State Registry") }}{% endif %}
+            <b>{{ d.institution or "—" }}</b>
+            {% if d.institution_address %}{{ d.institution_address }}{% if d.city %}, {{ d.city }}{% endif %}{% elif d.city %}{{ d.city }}{% endif %}
+            {% if d.institution_phone %}<br>{{ _("Phone") }}: {{ d.institution_phone }}{% endif %}
+        </div>
+        <div class="doc-meta">
+            {{ _("Document number") }}: <b>{{ d.document_number or "—" }}</b><br>
+            {{ _("Date of issue") }}: <b>{% if d.issue_date %}{{ d.issue_date.strftime("%d.%m.%Y") }}{% else %}—{% endif %}</b><br>
+            {{ _("Application") }}: <b>{{ d.application_id | app_ref }}</b>
+        </div>
+    </header>
+
+    <h1 class="doc-title">{{ d.document_type }}</h1>
+    <p class="doc-subtitle">{{ _("Issued by the Unified State Registry information system") }}</p>
+
+    {% if d.status != "issued" %}
+    <p class="doc-invalid">{{ _("This document is not valid. Status: {status}.").format(status=d.status | status_label) }}</p>
+    {% endif %}
+
+    <p class="doc-text">
+        {{ _("This document was issued on the basis of application {app} of {date} for the service “{service}”.").format(
+            app=d.application_id | app_ref, date=d.application_date | fmt_date, service=d.service_name) }}
+    </p>
+
+    <dl class="doc-fields">
+        <dt>{{ _("Full name") }}</dt>
+        <dd>{{ d.full_name }}</dd>
+        <dt>{{ _("IIN") }}</dt>
+        <dd>{{ d.iin }}</dd>
+        <dt>{{ _("Date of birth") }}</dt>
+        <dd>{{ d.birth_date | fmt_date }}</dd>
+        {% if d.address %}
+        <dt>{{ _("Address") }}</dt>
+        <dd>{{ d.address }}</dd>
+        {% endif %}
+        <dt>{{ _("Date of issue") }}</dt>
+        <dd>{% if d.issue_date %}{{ d.issue_date | fmt_date }}{% else %}—{% endif %}</dd>
+        <dt>{{ _("Valid until") }}</dt>
+        <dd>{% if d.expiry_date %}{{ d.expiry_date | fmt_date }}{% else %}{{ _("No expiry date") }}{% endif %}</dd>
+    </dl>
+
+    <div class="doc-sign">
+        <div class="sign-block">
+            <div class="pos">{{ d.position or _("Authorised official") }}</div>
+            <div class="sign-line">
+                <span aria-hidden="true"></span>
+                <b>{{ d.official or "—" }}</b>
+            </div>
+        </div>
+        <div class="stamp" aria-label="{{ _("Seal") }}">
+            <div>
+                {{ d.institution or _("Unified State Registry") }}
+                <em>USR</em>
+                {{ d.city or "" }}
+            </div>
+        </div>
+    </div>
+
+    <footer class="doc-foot">
+        <span>{{ _("Verification code") }}: <b>{{ verify_code }}</b></span>
+        <span>{{ _("Printed") }}: {{ printed_at | fmt_date }}, {{ printed_at.strftime("%H:%M") }}</span>
+        <span>{{ _("Student project document; it has no legal force.") }}</span>
+    </footer>
+</article>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("Service unavailable") }} · {{ _("Unified State Registry") }}{% endblock %}
+
+{% block content %}
+<header class="page-head">
+    <h1>{{ _("The registry is temporarily unavailable") }}</h1>
+    <p>{{ _("The site cannot connect to the database. Check that PostgreSQL is running, then reload this page. Details are printed in the terminal where the server runs.") }}</p>
+</header>
+<a href="/" class="btn btn-secondary">{{ _("Go to the home page") }}</a>
+{% endblock %}

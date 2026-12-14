@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from "_forms.html" import field_error, described, error_summary with context %}
+{% from "_steps.html" import status_steps with context %}
+
+{% block title %}{% if errors %}{{ _("Error") }}: {% endif %}{{ _("Track an application") }} · {{ _("Unified State Registry") }}{% endblock %}
+
+{% block styles %}
+<style>
+    .track-layout { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 28px; align-items: start; }
+    .track-form .form-panel { padding: 24px; }
+    .result { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; }
+    .result-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+    .result-head h2 { margin: 0 0 4px; font-size: 22px; }
+    .result-head p { margin: 0; color: var(--ink-soft); }
+    .ref-big { font-weight: 600; font-size: 14px; color: var(--primary-dark); background: var(--primary-soft); padding: 4px 10px; border-radius: 6px; }
+    .details { display: grid; grid-template-columns: 170px 1fr; margin: 28px 0 0; }
+    .details dt, .details dd { margin: 0; padding: 10px 0; border-top: 1px solid var(--line-soft); }
+    .details dt { color: var(--ink-soft); }
+    .details dd { font-weight: 600; }
+    .doc { margin-top: 24px; padding: 16px 18px; border-radius: var(--radius-sm); background: var(--ok-soft); }
+    .doc strong { display: block; color: var(--ok); }
+    .placeholder { border: 1px dashed var(--line); border-radius: var(--radius); padding: 28px; color: var(--ink-soft); background: var(--paper); }
+    .placeholder strong { display: block; color: var(--ink); margin-bottom: 4px; }
+    @media (max-width: 860px) { .track-layout { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) { .details { grid-template-columns: 1fr; } .details dd { border-top: 0; padding-top: 0; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="{{ _("Breadcrumb") }}"><a href="/">{{ _("Home") }}</a> / {{ _("Track application") }}</nav>
+
+<header class="page-head">
+    <h1>{{ _("Track an application") }}</h1>
+    <p>{{ _("Enter the application number from your confirmation and the applicant’s IIN.") }}</p>
+</header>
+
+<div class="track-layout">
+    <div class="track-form">
+        {{ error_summary() }}
+        <form class="form-panel" method="get" action="/track" novalidate>
+            <div class="field{% if errors.ref %} has-error{% endif %}">
+                <label for="ref">{{ _("Application number") }}</label>
+                <p class="hint" id="ref-hint">{{ _("For example APP-000018") }}</p>
+                {{ field_error("ref") }}
+                <input type="text" id="ref" name="ref" autocomplete="off" value="{{ form.ref }}"{{ described("ref", hint=True) }}>
+            </div>
+            <div class="field{% if errors.iin %} has-error{% endif %}">
+                <label for="iin">{{ _("Applicant’s IIN") }}</label>
+                {{ field_error("iin") }}
+                <input type="text" id="iin" name="iin" inputmode="numeric" maxlength="12" autocomplete="off"
+                       value="{{ form.iin }}"{{ described("iin") }}>
+            </div>
+            <button type="submit" class="btn">{{ _("Check status") }}</button>
+        </form>
+    </div>
+
+    <div>
+        {% if application %}
+        {% set a = application %}
+        <section class="result" aria-live="polite">
+            <div class="result-head">
+                <div>
+                    <h2>{{ a.service_name }}</h2>
+                    <p>{{ a.institution or "—" }}{% if a.city %}, {{ a.city }}{% endif %}</p>
+                </div>
+                <span class="ref-big">{{ a.application_id | app_ref }}</span>
+            </div>
+
+            {{ status_steps(a.status, steps) }}
+
+            <dl class="details">
+                <dt>{{ _("Status") }}</dt>
+                <dd><span class="status status-{{ a.status }}">{{ a.status | status_label }}</span></dd>
+                <dt>{{ _("Submitted") }}</dt>
+                <dd>{{ a.application_date | fmt_date }}</dd>
+                <dt>{{ _("Applicant") }}</dt>
+                <dd>{{ a.full_name }}</dd>
+                <dt>{{ _("Fee") }}</dt>
+                <dd>{{ a.fee | fmt_fee }}</dd>
+                {% if a.comment %}<dt>{{ _("Comment") }}</dt><dd>{{ a.comment }}</dd>{% endif %}
+            </dl>
+
+            {% if document %}
+            <div class="doc">
+                <strong>{{ _("Document issued") }}: {{ document.document_type }}</strong>
+                {{ _("No.") }} {{ document.document_number or "—" }}{% if document.issue_date %}, {{ _("issued") }} {{ document.issue_date | fmt_date }}{% endif %}{% if document.expiry_date %}, {{ _("valid until") }} {{ document.expiry_date | fmt_date }}{% endif %}
+                <br><a href="/documents/{{ document.document_id }}" style="font-weight:600">{{ _("Open document") }}</a>
+            </div>
+            {% endif %}
+        </section>
+        {% else %}
+        <div class="placeholder">
+            <strong>{{ _("The status will appear here") }}</strong>
+            {{ _("You see only applications that belong to the IIN you enter.") }}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

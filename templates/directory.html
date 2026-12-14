@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("Directory of state bodies") }} · {{ _("Unified State Registry") }}{% endblock %}
+
+{% block styles %}
+<style>
+    .search-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 16px; }
+    .search-row label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+    .search-row input {
+        font-family: var(--sans);
+        font-size: 16px;
+        padding: 9px 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius-sm);
+        width: 340px;
+        max-width: 100%;
+    }
+    .search-row .count { margin-left: auto; color: var(--ink-soft); font-size: 14px; align-self: center; }
+    td a { font-weight: 600; text-decoration: none; }
+    td a:hover { text-decoration: underline; }
+    tr.no-inst td { color: var(--ink-soft); }
+    @media (max-width: 640px) { .search-row .count { margin-left: 0; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="{{ _("Breadcrumb") }}">
+    <a href="/">{{ _("Home") }}</a> / {{ _("Directory") }}
+</nav>
+
+<header class="page-head">
+    <h1>{{ _("Directory of state bodies") }}</h1>
+    <p>{{ _("Ministries, the institutions under them, their staff and the services they provide.") }}</p>
+</header>
+
+<form class="search-row" method="get" action="/directory" role="search">
+    <div>
+        <label for="q">{{ _("Find a ministry or minister") }}</label>
+        <input type="search" id="q" name="q" value="{{ q }}" autocomplete="off">
+    </div>
+    <button type="submit" class="btn btn-small">{{ _("Search") }}</button>
+    {% if q %}<a href="/directory" class="btn btn-small btn-secondary">{{ _("Clear") }}</a>{% endif %}
+    <span class="count">{{ _("{n} of {total} ministries").format(n=ministries | length, total=total) }}</span>
+</form>
+
+{% if ministries %}
+<div class="panel table-scroll">
+    <table>
+        <thead>
+            <tr>
+                <th>{{ _("Ministry") }}</th>
+                <th>{{ _("Minister") }}</th>
+                <th class="num">{{ _("Established") }}</th>
+                <th class="num">{{ _("Institutions") }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for m in ministries %}
+            <tr{% if not m.institutions %} class="no-inst"{% endif %}>
+                <td><a href="/directory/ministry/{{ m.ministry_id }}">{{ m.name }}</a></td>
+                <td>{{ m.minister_name or "—" }}</td>
+                <td class="num">{{ m.established_year or "—" }}</td>
+                <td class="num">{{ m.institutions }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p class="empty">{{ _("No ministries match “{q}”. Check the spelling or clear the search.").format(q=q) }}</p>
+{% endif %}
+{% endblock %}

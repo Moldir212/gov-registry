@@ -1,0 +1,31 @@
+{# Общие помощники для форм. Подключение в шаблоне:
+   {% from "_forms.html" import field_error, described, error_summary with context %} #}
+
+{# Текст ошибки под названием поля #}
+{% macro field_error(name) -%}
+    {% if errors[name] %}<p class="field-error" id="{{ name }}-error">{{ _(errors[name]) }}</p>{% endif %}
+{%- endmacro %}
+
+{# aria-атрибуты для поля: связывают подсказку и ошибку с полем (для экранных читалок) #}
+{% macro described(name, hint=False) -%}
+    {%- set ids = [] -%}
+    {%- if hint %}{% set __ = ids.append(name ~ "-hint") %}{% endif -%}
+    {%- if errors[name] %}{% set __ = ids.append(name ~ "-error") %}{% endif -%}
+    {%- if ids %} aria-describedby="{{ ids | join(' ') }}"{% endif -%}
+    {%- if errors[name] %} aria-invalid="true"{% endif -%}
+{%- endmacro %}
+
+{# Блок "There is a problem" со списком всех ошибок вверху формы #}
+{% macro error_summary() -%}
+    {% if errors %}
+    <div class="error-summary" role="alert" tabindex="-1" id="error-summary">
+        <h2>{{ _("There is a problem") }}</h2>
+        <ul>
+            {% for name, message in errors.items() %}
+            <li>{% if name == "form" %}{{ _(message) }}{% else %}<a href="#{{ name }}">{{ _(message) }}</a>{% endif %}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    <script>document.getElementById("error-summary").focus();</script>
+    {% endif %}
+{%- endmacro %}

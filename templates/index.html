@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("Unified State Registry") }}{% endblock %}
+
+{% block styles %}
+<style>
+    /* Service card: warm-to-cool wash with figures in the corners */
+    .service-card {
+        position: relative;
+        border-radius: var(--radius);
+        padding: 30px 30px 26px;
+        background: linear-gradient(135deg, #F7EADF 0%, #F4EEE8 45%, #EAF1F7 100%);
+        display: grid;
+        grid-template-columns: 1fr minmax(0, 520px) 1fr;
+        grid-template-rows: auto 1fr auto;
+        gap: 18px 24px;
+        min-height: 360px;
+    }
+    .sc-title { grid-column: 1; grid-row: 1; }
+    .sc-title strong { display: block; font-size: 30px; font-weight: 800; color: var(--navy); line-height: 1; }
+    .sc-title span { display: block; max-width: 9em; margin-top: 10px; font-size: 16px; font-weight: 800; color: var(--navy); text-transform: uppercase; line-height: 1.25; }
+    .sc-live { grid-column: 3; grid-row: 1; justify-self: end; text-align: right; color: var(--bronze); }
+    .sc-live .big { display: block; font-family: var(--nums); font-size: 40px; font-weight: 700; line-height: 1; }
+    .sc-live .badge { display: inline-block; background: var(--bronze); color: #fff; font-size: 12px; font-weight: 600; padding: 1px 9px; border-radius: 6px; margin: 4px 0 2px; }
+    .sc-live small { display: block; max-width: 10em; margin-left: auto; font-size: 13px; line-height: 1.2; }
+
+    .sc-search { grid-column: 2; grid-row: 2; align-self: center; text-align: center; }
+    .sc-search label { display: block; font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--navy); margin-bottom: 12px; }
+    .sc-row { display: flex; gap: 8px; background: #fff; padding: 8px; border-radius: 14px; box-shadow: 0 10px 30px -18px rgba(29, 58, 92, .45); }
+    .sc-row input { flex: 1; min-width: 0; border: 0; font-family: var(--nums); font-size: 24px; font-weight: 600; letter-spacing: .1em; padding: 6px 12px; color: var(--navy); background: transparent; }
+    .sc-row input::placeholder { font-family: var(--sans); font-size: 16px; font-weight: 400; letter-spacing: 0; color: #98A6B3; }
+    .sc-row input:focus { outline: none; }
+    .sc-hint { margin: 10px 0 0; font-size: 13px; color: var(--ink-soft); }
+    .sc-hint button { font: inherit; color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; }
+    .sc-alert { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: #fff; text-align: left; font-size: 14px; border-left: 4px solid var(--error); }
+    .sc-alert strong { display: block; color: var(--error); }
+    .sc-alert p { margin: 6px 0 0; }
+
+    .sc-corner { grid-row: 3; color: var(--navy); }
+    .sc-corner .big { display: block; font-family: var(--nums); font-size: 40px; font-weight: 700; line-height: 1; }
+    .sc-corner small { font-size: 14px; }
+    .sc-left { grid-column: 1; }
+    .sc-right { grid-column: 3; justify-self: end; text-align: right; }
+
+    .wide-links { display: grid; gap: 8px; margin-top: 14px; }
+    .wide-link { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 18px; border-radius: 12px; background: #F8F9FA; color: #000; text-decoration: none; font-weight: 700; font-size: 15px; }
+    .wide-link:hover { background: #EDF0F3; }
+    .wide-link .tag { font-size: 11px; font-weight: 700; color: #fff; background: #212529; padding: 2px 7px; border-radius: 5px; }
+    .wide-link .tag-green { background: #6FBF5A; }
+
+    /* Recent applications in the news-list style */
+    .feed { list-style: none; margin: 40px 0 0; padding: 0; display: grid; gap: 22px; }
+    .feed a { display: flex; align-items: center; gap: 18px; text-decoration: none; color: var(--ink); }
+    .feed a:hover .feed-title { text-decoration: underline; }
+    .date-badge { flex-shrink: 0; width: 52px; height: 58px; border-radius: 10px; background: var(--navy); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+    .date-badge b { font-family: var(--nums); font-size: 24px; font-weight: 700; }
+    .date-badge span { font-size: 12px; font-weight: 600; text-transform: lowercase; margin-top: 3px; }
+    .feed-title { font-size: 18px; font-weight: 600; }
+    .feed-meta { display: block; font-size: 14px; color: var(--ink-soft); margin-top: 2px; }
+    .all-link { display: block; text-align: center; margin: 22px 0 0; color: var(--ink); font-size: 15px; }
+
+    /* Tinted strip with a big number */
+    .strip { display: flex; justify-content: space-between; align-items: center; gap: 16px; background: var(--tint); border-radius: var(--radius); padding: 26px 26px; margin-top: 40px; text-decoration: none; }
+    .strip-label { font-size: 15px; font-weight: 800; text-transform: uppercase; color: var(--ink); letter-spacing: .01em; }
+    .strip-num { font-family: var(--nums); font-size: 36px; font-weight: 700; color: var(--ink); line-height: 1; }
+    a.strip:hover { background: #E1EBF4; }
+
+    /* Bar chart */
+    .chart-block { margin: 48px 0 0; padding: 0 26px; }
+    .chart-block h2 { font-size: 16px; font-weight: 800; color: var(--ink); margin: 0 0 16px; }
+    .bars { position: relative; height: 150px; display: grid; grid-template-columns: repeat({{ monthly | length or 1 }}, 1fr); gap: 8px; align-items: end; margin-left: 56px; border-bottom: 1px solid #C9D2DA; }
+    .grid-line { position: absolute; left: -56px; right: 0; border-top: 1px dashed #E3E9EE; font-size: 11px; font-weight: 600; color: var(--ink); }
+    .grid-line span { position: absolute; left: 0; top: -8px; background: var(--paper); padding-right: 6px; }
+    .bar { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; outline: none; }
+    .bar i { display: block; width: min(26px, 80%); background: var(--chart); border-radius: 3px 3px 0 0; min-height: 2px; }
+    .bar:hover i, .bar:focus i { background: #4F84DE; }
+    .bar .tip { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; font-size: 12px; padding: 5px 8px; border-radius: 6px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 2; }
+    .bar:hover .tip, .bar:focus .tip { opacity: 1; }
+    .bar-labels { display: grid; grid-template-columns: repeat({{ monthly | length or 1 }}, 1fr); gap: 8px; margin: 8px 0 0 56px; font-size: 12px; font-weight: 600; text-align: center; color: var(--ink); }
+
+    /* Stats list: label left, big number right */
+    .stat-list { list-style: none; margin: 48px 0 0; padding: 0; }
+    .stat-list li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px 8px; border-bottom: 1px solid var(--line); }
+    .stat-list li:last-child { border-bottom: 0; }
+    .stat-list .label { font-size: 18px; font-weight: 600; line-height: 1.3; max-width: 24ch; color: var(--ink); }
+    .stat-list .num { font-family: var(--nums); font-size: 38px; font-weight: 700; color: var(--ink); line-height: 1; }
+    .stat-list a { text-decoration: none; color: inherit; }
+    .stat-list a:hover .label { text-decoration: underline; }
+
+    .services-head { margin: 48px 0 14px; font-size: 16px; font-weight: 800; text-transform: uppercase; color: var(--ink); }
+    .cat-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .cat-list a { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 22px; background: var(--tint); border-radius: var(--radius); text-decoration: none; color: var(--ink); }
+    .cat-list a:hover { background: #E1EBF4; }
+    .cat-list b { font-weight: 800; text-transform: uppercase; font-size: 14px; }
+    .cat-list em { display: block; font-style: normal; font-size: 13px; color: var(--ink-soft); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 36ch; }
+    .cat-list .num { font-family: var(--nums); font-size: 30px; font-weight: 700; }
+
+    @media (max-width: 860px) {
+        .service-card { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto; min-height: 0; padding: 24px 20px; }
+        .sc-search { grid-column: 1 / -1; grid-row: 2; }
+        .sc-live { grid-column: 2; }
+        .sc-right { grid-column: 2; }
+        .cat-list { grid-template-columns: 1fr; }
+        .chart-block { padding: 0; }
+    }
+    @media (max-width: 520px) {
+        .sc-title strong { font-size: 24px; }
+        .sc-live .big, .sc-corner .big { font-size: 32px; }
+        .sc-row { flex-direction: column; }
+        .feed-title { font-size: 16px; }
+        .stat-list .label { font-size: 16px; }
+        .stat-list .num, .strip-num { font-size: 30px; }
+        .bar-labels { font-size: 10px; }
+        .bars, .bar-labels { gap: 3px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<header class="page-head">
+    <span class="eyebrow">USR</span>
+    <h1>{{ _("Digital registry of citizens and public services") }}</h1>
+    <p>{{ _("Citizens, applications and documents") }}</p>
+</header>
+
+<section class="service-card" aria-labelledby="sc-title">
+    <div class="sc-title">
+        <strong id="sc-title">{{ _("EXTRACT") }}</strong>
+        <span>{{ _("by IIN from the citizen register") }}</span>
+    </div>
+
+    {% if totals %}
+    <div class="sc-live">
+        <span class="big">{{ totals.open_applications }}</span>
+        <span class="badge">{{ _("open") }}</span>
+        <small>{{ _("applications in processing") }}</small>
+    </div>
+    {% endif %}
+
+    <div class="sc-search">
+        <form action="/search" method="post" role="search">
+            <label for="inn">{{ _("Enter the citizen’s IIN") }}</label>
+            <div class="sc-row">
+                <input type="text" id="inn" name="inn" inputmode="numeric" pattern="[0-9]{12}" maxlength="12"
+                       autocomplete="off" placeholder="{{ _("12 digits") }}" value="{{ inn or '' }}"
+                       aria-describedby="inn-hint{% if error %} inn-error{% endif %}"
+                       {% if error %}aria-invalid="true"{% endif %} required autofocus>
+                <button type="submit" class="btn">{{ _("Get extract") }}</button>
+            </div>
+        </form>
+        <p class="sc-hint" id="inn-hint">{{ _("Example:") }} <button type="button" onclick="document.getElementById('inn').value='900101300123'">900101300123</button></p>
+        {% if error %}
+        <div class="sc-alert" id="inn-error" role="alert">
+            <strong>{{ _("Extract not generated") }}</strong>
+            {{ _(error) }}
+            {% if missing_inn %}<p><a href="/citizens/new?inn={{ missing_inn }}">{{ _("Add a citizen with IIN {iin}").format(iin=missing_inn) }}</a></p>{% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    {% if totals %}
+    <div class="sc-corner sc-left">
+        <span class="big">{{ "{:,}".format(totals.citizens).replace(",", " ") }}</span>
+        <small>{{ _("citizens in the register") }}</small>
+    </div>
+    <div class="sc-corner sc-right">
+        <span class="big">{{ "{:,}".format(totals.applications).replace(",", " ") }}</span>
+        <small>{{ _("applications submitted") }}</small>
+    </div>
+    {% endif %}
+</section>
+
+<div class="wide-links">
+    <a class="wide-link" href="/track">{{ _("Track an application") }} <span class="tag">{{ _("Status") }}</span></a>
+    <a class="wide-link" href="/workspace">{{ _("Open the staff workspace") }} <span class="tag tag-green">{{ _("Staff") }}</span></a>
+</div>
+
+{% if recent %}
+<ul class="feed" aria-label="{{ _("Latest applications") }}">
+    {% for r in recent %}
+    <li>
+        <a href="/workspace/applications/{{ r.application_id }}">
+            <span class="date-badge" aria-hidden="true"><b>{{ r.application_date.day }}</b><span>{{ r.application_date | fmt_month(short=True) }}</span></span>
+            <span>
+                <span class="feed-title">{{ r.service_name }}</span>
+                <span class="feed-meta">{{ r.application_id | app_ref }}{% if r.city %}, {{ r.city }}{% endif %}, {{ r.application_date | fmt_date }}, {{ r.status | status_label | lower }}</span>
+            </span>
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+<a class="all-link" href="/workspace">{{ _("View all applications") }}</a>
+{% endif %}
+
+{% if totals %}
+<a class="strip" href="/#services">
+    <span class="strip-label">{{ _("Public services in the register") }}</span>
+    <span class="strip-num">{{ totals.services }}</span>
+</a>
+{% endif %}
+
+{% if monthly %}
+{% set max_m = monthly | map(attribute="n") | max %}
+{% set step = ((max_m + 3) // 4) if max_m > 0 else 1 %}{% set top = step * 4 %}
+<section class="chart-block" aria-labelledby="chart-title">
+    <h2 id="chart-title">{{ _("Applications submitted per month") }}</h2>
+    <div class="bars" role="img" aria-label="{{ _("Applications submitted per month") }}: {% for m in monthly %}{{ m.month | fmt_month }} {{ m.month.year }} {{ m.n }}{% if not loop.last %}, {% endif %}{% endfor %}">
+        {% for f in [1, 0.75, 0.5, 0.25] %}
+        <div class="grid-line" style="bottom: {{ f * 100 }}%"><span>{{ (top * f) | int }}</span></div>
+        {% endfor %}
+        {% for m in monthly %}
+        <div class="bar" tabindex="0">
+            <i style="height: {{ m.n / top * 100 }}%"></i>
+            <span class="tip">{{ m.month | fmt_month }} {{ m.month.year }}: {{ m.n }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    <div class="bar-labels" aria-hidden="true">
+        {% for m in monthly %}<span>{% if m.month.month == 1 or loop.first %}{{ m.month.year }}{% else %}{{ m.month | fmt_month(short=True) }}{% endif %}</span>{% endfor %}
+    </div>
+</section>
+{% endif %}
+
+{% if totals %}
+<ul class="stat-list">
+    <li><a href="/directory"><span class="label">{{ _("State institutions in the directory") }}</span></a><span class="num">{{ totals.institutions }}</span></li>
+    <li><a href="/directory"><span class="label">{{ _("Ministries and their offices") }}</span></a><span class="num">{{ totals.ministries }}</span></li>
+    <li><span class="label">{{ _("Officials processing applications") }}</span><span class="num">{{ totals.officials }}</span></li>
+    <li><a href="/dashboard"><span class="label">{{ _("Documents issued to citizens") }}</span></a><span class="num">{{ totals.documents }}</span></li>
+</ul>
+{% endif %}
+
+{% if categories %}
+<h2 class="services-head" id="services">{{ _("Services by category") }}</h2>
+<ul class="cat-list">
+    {% for cat in categories %}
+    <li>
+        <a href="/services/{{ cat.type }}">
+            <span><b>{{ _(cat.name) }}</b><em>{{ cat.examples | join(", ") }}</em></span>
+            <span class="num">{{ cat.services }}</span>
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

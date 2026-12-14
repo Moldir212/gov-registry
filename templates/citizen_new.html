@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_forms.html" import field_error, described, error_summary with context %}
+
+{% block title %}{% if errors %}{{ _("Error") }}: {% endif %}{{ _("Add a citizen to the registry") }} · {{ _("Unified State Registry") }}{% endblock %}
+
+{% block styles %}
+<style>
+    .radios { display: flex; gap: 24px; }
+    .radios label { display: flex; align-items: center; gap: 8px; font-weight: 400; margin: 0; }
+    .radios input { width: 20px; height: 20px; margin: 0; accent-color: var(--gov-blue); }
+</style>
+{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="{{ _("Breadcrumb") }}">
+    <a href="/">{{ _("Home") }}</a> / {{ _("Add a citizen") }}
+</nav>
+
+<div class="form-page">
+    <h1>{{ _("Add a citizen to the registry") }}</h1>
+    <p class="lead">{{ _("The record is saved immediately and appears in registry extracts and in pgAdmin.") }}</p>
+
+    {{ error_summary() }}
+
+    <form class="form-panel" action="/citizens/new" method="post" novalidate>
+        <fieldset>
+            <legend>{{ _("Personal details") }}</legend>
+            <div class="field{% if errors.iin %} has-error{% endif %}">
+                <label for="iin">{{ _("IIN") }}</label>
+                <p class="hint" id="iin-hint">{{ _("12 digits, no spaces") }}</p>
+                {{ field_error("iin") }}
+                <input class="w-inn" type="text" id="iin" name="iin" inputmode="numeric" maxlength="12"
+                       autocomplete="off" value="{{ form.iin or '' }}"{{ described("iin", hint=True) }}>
+            </div>
+            <div class="field{% if errors.full_name %} has-error{% endif %}">
+                <label for="full_name">{{ _("Full name") }}</label>
+                {{ field_error("full_name") }}
+                <input type="text" id="full_name" name="full_name" autocomplete="off"
+                       value="{{ form.full_name or '' }}"{{ described("full_name") }}>
+            </div>
+            <div class="field{% if errors.birth_date %} has-error{% endif %}">
+                <label for="birth_date">{{ _("Date of birth") }}</label>
+                {{ field_error("birth_date") }}
+                <input class="w-date" type="date" id="birth_date" name="birth_date" max="{{ today }}"
+                       value="{{ form.birth_date or '' }}"{{ described("birth_date") }}>
+            </div>
+            <div class="field{% if errors.gender %} has-error{% endif %}" id="gender">
+                <fieldset{% if errors.gender %} aria-describedby="gender-error"{% endif %}>
+                    <legend class="field-legend" style="font-family: var(--sans); font-size: 16px; margin-bottom: 8px;">{{ _("Gender") }}</legend>
+                    {{ field_error("gender") }}
+                    <div class="radios">
+                        <label><input type="radio" name="gender" value="F" {% if form.gender == "F" %}checked{% endif %}> {{ _("Female") }}</label>
+                        <label><input type="radio" name="gender" value="M" {% if form.gender == "M" %}checked{% endif %}> {{ _("Male") }}</label>
+                    </div>
+                </fieldset>
+            </div>
+        </fieldset>
+
+        <fieldset class="fieldset-gap">
+            <legend>{{ _("Contact details") }}</legend>
+            <div class="field{% if errors.address %} has-error{% endif %}">
+                <label for="address">{{ _("Address") }} <span class="optional">{{ _("(optional)") }}</span></label>
+                <p class="hint" id="address-hint">{{ _("City, street and building, for example: г. Алматы, ул. Абая 10") }}</p>
+                {{ field_error("address") }}
+                <input type="text" id="address" name="address" autocomplete="off"
+                       value="{{ form.address or '' }}"{{ described("address", hint=True) }}>
+            </div>
+            <div class="field{% if errors.email %} has-error{% endif %}">
+                <label for="email">{{ _("Email") }} <span class="optional">{{ _("(optional)") }}</span></label>
+                {{ field_error("email") }}
+                <input type="email" id="email" name="email" autocomplete="off" spellcheck="false"
+                       value="{{ form.email or '' }}"{{ described("email") }}>
+            </div>
+            <div class="field{% if errors.phone %} has-error{% endif %}">
+                <label for="phone">{{ _("Phone number") }} <span class="optional">{{ _("(optional)") }}</span></label>
+                <p class="hint" id="phone-hint">{{ _("Saved as the primary number, for example +77011234567") }}</p>
+                {{ field_error("phone") }}
+                <input class="w-inn" type="tel" id="phone" name="phone" autocomplete="off"
+                       value="{{ form.phone or '' }}"{{ described("phone", hint=True) }}>
+            </div>
+        </fieldset>
+
+        <div class="actions">
+            <button type="submit" class="btn">{{ _("Add citizen") }}</button>
+            <a href="/" class="btn btn-secondary">{{ _("Cancel") }}</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("Citizen added") }} · {{ _("Unified State Registry") }}{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="{{ _("Breadcrumb") }}">
+    <a href="/">{{ _("Home") }}</a> / {{ _("Citizen added") }}
+</nav>
+
+<div class="done">
+    <div class="confirmation" role="status">
+        <h1>{{ _("Citizen added") }}</h1>
+        <p>{{ _("{name} is now in the registry under IIN").format(name=citizen.full_name) }}
+            <span class="ref">{{ citizen.iin }}</span>
+        </p>
+    </div>
+
+    <div class="summary">
+        <h2>{{ _("Saved record") }}</h2>
+        <dl>
+            <dt>{{ _("Full name") }}</dt>
+            <dd>{{ citizen.full_name }}</dd>
+            <dt>{{ _("IIN") }}</dt>
+            <dd>{{ citizen.iin }}</dd>
+            <dt>{{ _("Date of birth") }}</dt>
+            <dd>{{ citizen.birth_date | fmt_date }}</dd>
+            <dt>{{ _("Gender") }}</dt>
+            <dd>{{ _({"M": "Male", "F": "Female"}.get(citizen.gender, "—")) }}</dd>
+            <dt>{{ _("Address") }}</dt>
+            <dd>{{ citizen.address or _("Not provided") }}</dd>
+            <dt>{{ _("Email") }}</dt>
+            <dd>{{ citizen.email or _("Not provided") }}</dd>
+            <dt>{{ _("Phone number") }}</dt>
+            <dd>{{ phone or _("Not provided") }}</dd>
+        </dl>
+
+        <div class="actions">
+            <form action="/search" method="post">
+                <input type="hidden" name="inn" value="{{ citizen.iin }}">
+                <button type="submit" class="btn">{{ _("View registry extract") }}</button>
+            </form>
+            <a href="/citizens/new" class="btn btn-secondary">{{ _("Add another citizen") }}</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

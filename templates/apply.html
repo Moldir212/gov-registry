@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_forms.html" import field_error, described, error_summary with context %}
+
+{% block title %}{% if errors %}{{ _("Error") }}: {% endif %}{{ service.service_name }} · {{ _("Unified State Registry") }}{% endblock %}
+
+{% block styles %}
+<style>
+    .service-card {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-left: 4px solid var(--gold);
+        border-radius: var(--radius-sm);
+        padding: 18px 20px;
+        margin-bottom: 28px;
+    }
+    .service-card dl {
+        display: grid;
+        grid-template-columns: 140px 1fr;
+        gap: 6px 16px;
+        margin: 0;
+        font-size: 15px;
+    }
+    .service-card dt { color: var(--ink-soft); }
+    .service-card dd { margin: 0; font-weight: 600; }
+    .service-card dd span { font-weight: 400; color: var(--ink-soft); }
+    textarea {
+        font-family: var(--sans);
+        font-size: 17px;
+        color: var(--ink);
+        padding: 10px 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius-sm);
+        width: 100%;
+        min-height: 110px;
+        resize: vertical;
+    }
+    .field.has-error textarea { border-color: var(--error); border-width: 2px; }
+    @media (max-width: 640px) {
+        .service-card dl { grid-template-columns: 1fr; gap: 0; }
+        .service-card dd { margin-bottom: 8px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="{{ _("Breadcrumb") }}">
+    <a href="/">{{ _("Home") }}</a> / <a href="/services/{{ service.category }}">{{ _(category_name) }}</a> / {{ _("Apply") }}
+</nav>
+
+<div class="form-page">
+    <h1>{{ service.service_name }}</h1>
+    {% if service.description %}<p class="lead">{{ service.description }}</p>{% endif %}
+
+    <div class="service-card">
+        <dl>
+            <dt>{{ _("Provided by") }}</dt>
+            <dd>{{ service.institution or "—" }}{% if service.city %} <span>· {{ service.city }}</span>{% endif %}</dd>
+            {% if service.address %}<dt>{{ _("Address") }}</dt><dd>{{ service.address }}</dd>{% endif %}
+            <dt>{{ _("Fee") }}</dt>
+            <dd>{{ service.fee | fmt_fee }}</dd>
+            {% if service.service_type %}<dt>{{ _("Service type") }}</dt><dd>{{ service.service_type }}</dd>{% endif %}
+        </dl>
+    </div>
+
+    {{ error_summary() }}
+
+    <form class="form-panel" action="/apply/{{ service.service_id }}" method="post" novalidate>
+        <div class="field{% if errors.iin %} has-error{% endif %}">
+            <label for="iin">{{ _("Your IIN") }}</label>
+            <p class="hint" id="iin-hint">{{ _("12 digits. We use it to find you in the citizen register.") }}</p>
+            {{ field_error("iin") }}
+            <input class="w-inn" type="text" id="iin" name="iin" inputmode="numeric" maxlength="12"
+                   autocomplete="off" value="{{ form.iin or '' }}"{{ described("iin", hint=True) }}>
+        </div>
+
+        <div class="field{% if errors.comment %} has-error{% endif %}">
+            <label for="comment">{{ _("Comment") }} <span class="optional">{{ _("(optional)") }}</span></label>
+            <p class="hint" id="comment-hint">{{ _("Anything the institution should know about your request. Up to 500 characters.") }}</p>
+            {{ field_error("comment") }}
+            <textarea id="comment" name="comment" maxlength="500"{{ described("comment", hint=True) }}>{{ form.comment or '' }}</textarea>
+        </div>
+
+        <div class="actions">
+            <button type="submit" class="btn">{{ _("Submit application") }}</button>
+            <a href="/services/{{ service.category }}" class="btn btn-secondary">{{ _("Cancel") }}</a>
+        </div>
+        <p class="privacy">{{ _("The application is saved with the status “Pending” and appears in your registry extract.") }}</p>
+    </form>
+</div>
+{% endblock %}

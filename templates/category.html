@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _(name) }} · {{ _("Unified State Registry") }}{% endblock %}
+
+{% block styles %}
+<style>
+    .filter {
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+    }
+    .filter label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+    .filter select {
+        font-family: var(--sans);
+        font-size: 16px;
+        padding: 8px 10px;
+        border: 1px solid var(--line-strong);
+        border-radius: var(--radius-sm);
+        background: var(--input-bg); color: var(--ink);
+        min-width: 220px;
+    }
+    .filter .count { margin-left: auto; color: var(--ink-soft); font-size: 14px; align-self: center; }
+
+    .service-list { list-style: none; margin: 0; padding: 0; }
+    .service {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 24px;
+        align-items: center;
+        padding: 18px 24px;
+        border-bottom: 1px solid var(--line-soft);
+    }
+    .service:last-child { border-bottom: 0; }
+    .service h2 { font-size: 18px; margin: 0 0 4px; }
+    .service p { margin: 0; color: var(--ink-soft); font-size: 15px; }
+    .service .where { margin-top: 6px; font-size: 14px; }
+    .service .where a { color: var(--gov-blue); }
+    .fee { font-weight: 600; white-space: nowrap; text-align: right; min-width: 80px; }
+    .fee small { display: block; font-weight: 400; font-size: 12px; color: var(--ink-soft); }
+
+    @media (max-width: 640px) {
+        .service { grid-template-columns: 1fr auto; gap: 10px 16px; padding: 16px; }
+        .service > div:first-child { grid-column: 1 / -1; }
+        .fee { text-align: left; }
+        .filter .count { margin-left: 0; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="{{ _("Breadcrumb") }}">
+    <a href="/">{{ _("Home") }}</a> / <a href="/#services">{{ _("Services") }}</a> / {{ _(name) }}
+</nav>
+
+<header class="page-head">
+    <h1>{{ _(name) }}</h1>
+    <p>{{ _("Choose a service to submit an application. Your application is sent to the institution that provides it.") }}</p>
+</header>
+
+{% if cities | length > 1 %}
+<form class="filter" method="get" action="/services/{{ type }}">
+    <div>
+        <label for="city">{{ _("City") }}</label>
+        <select id="city" name="city" onchange="this.form.submit()">
+            <option value="">{{ _("All cities") }}</option>
+            {% for c in cities %}
+            <option value="{{ c }}" {% if c == city %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <noscript><button type="submit" class="btn btn-small">{{ _("Show") }}</button></noscript>
+    <span class="count">{{ _("Showing {n} of {total}").format(n=services | length, total=total) }}</span>
+</form>
+{% endif %}
+
+<ul class="panel service-list">
+    {% for s in services %}
+    <li class="service">
+        <div>
+            <h2>{{ s.service_name }}</h2>
+            {% if s.description %}<p>{{ s.description }}</p>{% endif %}
+            {% if s.institution %}
+            <p class="where">
+                <a href="/directory/institution/{{ s.institution_id }}">{{ s.institution }}</a>{% if s.city %}, {{ s.city }}{% endif %}
+            </p>
+            {% endif %}
+        </div>
+        <div class="fee">{{ s.fee | fmt_fee }}<small>{{ _("fee") }}</small></div>
+        <a class="btn btn-small" href="/apply/{{ s.service_id }}">{{ _("Apply") }}</a>
+    </li>
+    {% endfor %}
+</ul>
+{% endblock %}

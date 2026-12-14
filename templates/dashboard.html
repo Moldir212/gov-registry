@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("Registry statistics") }} · {{ _("Unified State Registry") }}{% endblock %}
+
+{% block styles %}
+<style>
+    .kpis { list-style: none; margin: 0 0 24px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .kpi { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); }
+    .kpi-label { font-size: 14px; color: var(--ink-soft); }
+    .kpi-value { display: block; font-size: 30px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .kpi-note { display: block; font-size: 13px; color: var(--ink-soft); }
+
+    .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .chart { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px 22px 18px; }
+    .chart h2 { font-size: 17px; margin: 0 0 2px; }
+    .chart .sub { margin: 0 0 18px; font-size: 14px; color: var(--ink-soft); }
+    .chart-wide { grid-column: 1 / -1; }
+
+    /* Horizontal bars: one hue, value labels in text colour */
+    .hbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+    .hbar { display: grid; grid-template-columns: minmax(110px, 38%) 1fr auto; align-items: center; gap: 12px; font-size: 14px; }
+    .hbar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hbar-track { height: 12px; background: var(--line-soft); border-radius: 4px; position: relative; }
+    .hbar-fill { position: absolute; inset: 0 auto 0 0; background: var(--chart); border-radius: 0 4px 4px 0; min-width: 2px; }
+    .hbar-value { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 28px; text-align: right; }
+    .hbar .status { font-size: 12px; }
+
+    /* Monthly columns */
+    .cols { display: grid; grid-template-columns: repeat({{ by_month | length }}, 1fr); gap: 14px; align-items: end; height: 200px; padding-top: 22px; border-bottom: 1px solid var(--line); }
+    .col { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; outline: none; }
+    .col-fill { width: min(56px, 70%); background: var(--chart); border-radius: 4px 4px 0 0; min-height: 2px; }
+    .col:hover .col-fill, .col:focus .col-fill { background: #4F84DE; }
+    .col-value { font-size: 13px; font-weight: 600; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+    .col-tip {
+        position: absolute; bottom: calc(100% - 8px); left: 50%; transform: translateX(-50%);
+        background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--ink); font-size: 12px; padding: 6px 10px; border-radius: 6px;
+        white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s;
+    }
+    .col:hover .col-tip, .col:focus .col-tip { opacity: 1; }
+    .col-labels { display: grid; grid-template-columns: repeat({{ by_month | length }}, 1fr); gap: 14px; margin-top: 8px; font-size: 13px; color: var(--ink-soft); text-align: center; }
+    details.table-view { margin-top: 14px; font-size: 14px; }
+    details.table-view summary { cursor: pointer; color: var(--primary); font-weight: 600; }
+    details.table-view table { margin-top: 10px; }
+
+    .top td small { margin-top: 0; }
+
+    @media (max-width: 900px) {
+        .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .charts { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) { .cols, .col-labels { gap: 6px; } .col-labels { font-size: 11px; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="{{ _("Breadcrumb") }}"><a href="/">{{ _("Home") }}</a> / {{ _("Statistics") }}</nav>
+
+<header class="page-head">
+    <h1>{{ _("Registry statistics") }}</h1>
+    <p>{{ _("Live figures from the registry database, updated on every visit.") }}</p>
+</header>
+
+<ul class="kpis">
+    <li class="kpi">
+        <span class="kpi-label">{{ _("Applications") }}</span>
+        <span class="kpi-value">{{ totals.applications }}</span>
+        <span class="kpi-note">{{ _("from {n} citizens").format(n=totals.citizens) }}</span>
+    </li>
+    <li class="kpi">
+        <span class="kpi-label">{{ _("Approval rate") }}</span>
+        <span class="kpi-value">{% if approval_rate is not none %}{{ approval_rate }}%{% else %}—{% endif %}</span>
+        <span class="kpi-note">{{ _("of {n} decided applications").format(n=decided) }}</span>
+    </li>
+    <li class="kpi">
+        <span class="kpi-label">{{ _("Fees from approved applications") }}</span>
+        <span class="kpi-value">{{ fees | fmt_fee }}</span>
+        <span class="kpi-note">{{ _("approved and completed") }}</span>
+    </li>
+    <li class="kpi">
+        <span class="kpi-label">{{ _("Documents issued") }}</span>
+        <span class="kpi-value">{{ totals.documents }}</span>
+        <span class="kpi-note">{{ _("by {o} officials in {i} institutions").format(o=totals.officials, i=totals.institutions) }}</span>
+    </li>
+</ul>
+
+<div class="charts">
+    <section class="chart chart-wide" aria-labelledby="month-title">
+        <h2 id="month-title">{{ _("Applications per month") }}</h2>
+        <p class="sub">{{ _("Last 6 months, by submission date") }}</p>
+        {% set max_m = by_month | map(attribute="n") | max %}
+        <div class="cols" role="img" aria-label="{{ _("Applications per month") }}: {% for m in by_month %}{{ m.month | fmt_month }} {{ m.month.year }} {{ m.n }}{% if not loop.last %}, {% endif %}{% endfor %}">
+            {% for m in by_month %}
+            <div class="col" tabindex="0">
+                <span class="col-value">{{ m.n }}</span>
+                <span class="col-fill" style="height: {{ (m.n / max_m * 100) if max_m else 0 }}%"></span>
+                <span class="col-tip">{{ m.month | fmt_month }} {{ m.month.year }}: {{ m.n }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="col-labels" aria-hidden="true">
+            {% for m in by_month %}<span>{{ m.month | fmt_month(short=True) }}</span>{% endfor %}
+        </div>
+        <details class="table-view">
+            <summary>{{ _("Show as table") }}</summary>
+            <table>
+                <thead><tr><th>{{ _("Month") }}</th><th class="num">{{ _("Applications") }}</th></tr></thead>
+                <tbody>{% for m in by_month %}<tr><td>{{ m.month | fmt_month }} {{ m.month.year }}</td><td class="num">{{ m.n }}</td></tr>{% endfor %}</tbody>
+            </table>
+        </details>
+    </section>
+
+    <section class="chart" aria-labelledby="status-title">
+        <h2 id="status-title">{{ _("Applications by status") }}</h2>
+        <p class="sub">{{ _("Where every application is right now") }}</p>
+        {% set max_s = by_status | map(attribute="n") | max %}
+        <ul class="hbars">
+            {% for s in by_status %}
+            <li class="hbar" title="{{ _(s.label) }}: {{ s.n }}">
+                <span class="hbar-label"><span class="status status-{{ s.key }}">{{ _(s.label) }}</span></span>
+                <span class="hbar-track"><span class="hbar-fill" style="width: {{ (s.n / max_s * 100) if max_s else 0 }}%"></span></span>
+                <span class="hbar-value">{{ s.n }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <section class="chart" aria-labelledby="cat-title">
+        <h2 id="cat-title">{{ _("Applications by category") }}</h2>
+        <p class="sub">{{ _("Grouped by the type of institution") }}</p>
+        {% set max_c = by_category | map(attribute="n") | max if by_category else 0 %}
+        <ul class="hbars">
+            {% for c in by_category %}
+            <li class="hbar" title="{{ _(c.label) }}: {{ c.n }}">
+                <span class="hbar-label"><a href="/workspace?category={{ c.type }}">{{ _(c.label) }}</a></span>
+                <span class="hbar-track"><span class="hbar-fill" style="width: {{ (c.n / max_c * 100) if max_c else 0 }}%"></span></span>
+                <span class="hbar-value">{{ c.n }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <section class="chart chart-wide" aria-labelledby="top-title">
+        <h2 id="top-title">{{ _("Most requested services") }}</h2>
+        <p class="sub">{{ _("Top {n} by number of applications").format(n=top_services | length) }}</p>
+        <div class="table-scroll">
+            <table class="top">
+                <thead><tr><th>{{ _("Service") }}</th><th>{{ _("Institution") }}</th><th class="num">{{ _("Applications") }}</th></tr></thead>
+                <tbody>
+                    {% for s in top_services %}
+                    <tr>
+                        <td><a href="/apply/{{ s.service_id }}">{{ s.service_name }}</a></td>
+                        <td>{{ s.institution or "—" }}</td>
+                        <td class="num">{{ s.n }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

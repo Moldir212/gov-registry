@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("Registry extract") }} {{ citizen.iin }} · {{ _("Unified State Registry") }}{% endblock %}
+
+{% block styles %}
+<style>
+    .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+    .toolbar .crumbs { margin: 0; }
+    .toolbar-actions { display: flex; gap: 10px; }
+
+    /* Extract sheet: a light paper document on the dark console */
+    .sheet {
+        --paper: #FFFFFF; --page: #FFFFFF; --surface-2: #F4F6F8; --input-bg: #FFFFFF;
+        --ink: #14212E; --ink-soft: #56636F; --line: #D5DCE3; --line-soft: #E8EDF1; --line-strong: #C3CDD7;
+        --primary: #0A6A88; --primary-soft: #E4F2F7;
+        --ok: #1E7A4C; --ok-soft: #E6F4EC; --warn: #8F5E00; --warn-soft: #FBF1DC;
+        --error: #B42318; --error-bg: #FDECEA;
+        --brass: #0A6A88;
+        color: var(--ink);
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 48px 56px 56px;
+    }
+
+    .sheet-head {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 32px;
+        align-items: start;
+        padding-bottom: 28px;
+        border-bottom: 2px solid var(--ink);
+    }
+    .sheet-org {
+        font-size: 14px;
+        color: var(--ink-soft);
+        margin: 0 0 14px;
+    }
+    .sheet-title {
+        font-size: 30px;
+        line-height: 1.2;
+        margin: 0 0 18px;
+    }
+    .meta {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 4px 20px;
+        margin: 0;
+        font-size: 15px;
+    }
+    .meta dt { color: var(--ink-soft); }
+    .meta dd { margin: 0; font-weight: 700; }
+
+    /* Verification stamp */
+    .stamp {
+        width: 148px;
+        height: 148px;
+        border-radius: 50%;
+        border: 3px solid var(--ok);
+        box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 5px var(--ok);
+        color: var(--ok);
+        display: grid;
+        place-items: center;
+        text-align: center;
+        font-family: var(--serif);
+        transform: rotate(-8deg);
+        padding: 18px;
+    }
+    .stamp strong { display: block; font-size: 17px; line-height: 1.15; }
+    .stamp span { display: block; font-size: 12px; margin-top: 6px; }
+
+    /* Extract sections */
+    .part { margin-top: 36px; }
+    .part h2 {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        font-size: 20px;
+        margin: 0 0 14px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--line);
+    }
+    .part h2 .num {
+        color: var(--brass);
+        font-weight: 700;
+        min-width: 1.6em;
+    }
+    .part h2 .count {
+        margin-left: auto;
+        font-family: var(--sans);
+        font-size: 14px;
+        font-weight: 400;
+        color: var(--ink-soft);
+        white-space: nowrap;
+    }
+
+    .person {
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        margin: 0;
+    }
+    .person dt, .person dd {
+        margin: 0;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line-soft);
+    }
+    .person dt { color: var(--ink-soft); }
+    .person dd { font-weight: 700; }
+
+    .table-scroll { overflow-x: auto; }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+    }
+    th, td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line-soft);
+        vertical-align: top;
+    }
+    th {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink-soft);
+        background: #F5F7F9;
+        border-bottom-color: var(--line);
+        white-space: nowrap;
+    }
+    td.code { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    th.num { text-align: right; }
+
+    .empty {
+        margin: 0;
+        padding: 14px 16px;
+        background: #F5F7F9;
+        color: var(--ink-soft);
+        font-size: 15px;
+    }
+
+    .sheet-foot {
+        margin-top: 44px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+        color: var(--ink-soft);
+    }
+
+    @media (max-width: 720px) {
+        .sheet { padding: 28px 20px 32px; }
+        .sheet-head { grid-template-columns: 1fr; }
+        .stamp { width: 132px; height: 132px; padding: 14px; }
+        .stamp strong { font-size: 14px; }
+        .stamp span { font-size: 11px; }
+        .part h2 { flex-wrap: wrap; }
+        table { min-width: 560px; }
+        .sheet-title { font-size: 24px; }
+        .person { grid-template-columns: 1fr; }
+        .person dt { padding-bottom: 0; border-bottom: 0; }
+    }
+
+    @media print {
+        .sheet { border: 0; box-shadow: none; padding: 0; }
+        .stamp { transform: none; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set c = citizen %}
+
+<div class="toolbar no-print">
+    <nav class="crumbs" aria-label="{{ _("Breadcrumb") }}">
+        <a href="/">{{ _("Home") }}</a> / {{ _("Registry extract") }}
+    </nav>
+    <div class="toolbar-actions">
+        <a href="/" class="btn btn-secondary">{{ _("New search") }}</a>
+        <button type="button" class="btn" onclick="window.print()">{{ _("Print extract") }}</button>
+    </div>
+</div>
+
+<article class="sheet">
+    <header class="sheet-head">
+        <div>
+            <p class="sheet-org">{{ _("Unified State Registry information system") }}</p>
+            <h1 class="sheet-title">{{ _("Extract from the Unified State Registry") }}</h1>
+            <dl class="meta">
+                <dt>{{ _("Extract number") }}</dt>
+                <dd>{{ extract_number }}</dd>
+                <dt>{{ _("Generated") }}</dt>
+                <dd>{{ generated_at | fmt_date }}, {{ generated_at.strftime("%H:%M") }}</dd>
+                <dt>{{ _("Requested IIN") }}</dt>
+                <dd>{{ c.iin }}</dd>
+            </dl>
+        </div>
+        <div class="stamp" aria-label="{{ _("Records verified") }}">
+            <div>
+                <strong>{{ _("Records verified") }}</strong>
+                <span>{{ generated_at.strftime("%d.%m.%Y") }}</span>
+            </div>
+        </div>
+    </header>
+
+    <section class="part">
+        <h2><span class="num">1.</span> {{ _("Personal details") }}</h2>
+        <dl class="person">
+            <dt>{{ _("Full name") }}</dt>
+            <dd>{{ c.full_name }}</dd>
+            <dt>{{ _("IIN") }}</dt>
+            <dd>{{ c.iin }}</dd>
+            <dt>{{ _("Date of birth") }}</dt>
+            <dd>{{ c.birth_date | fmt_date }}</dd>
+            <dt>{{ _("Gender") }}</dt>
+            <dd>{{ _({"M": "Male", "F": "Female"}.get(c.gender, "Not specified")) }}</dd>
+            <dt>{{ _("Address") }}</dt>
+            <dd>{{ c.address or _("Not specified") }}</dd>
+            <dt>{{ _("Email") }}</dt>
+            <dd>{{ c.email or _("Not specified") }}</dd>
+        </dl>
+    </section>
+
+    <section class="part">
+        <h2>
+            <span class="num">2.</span> {{ _("Contact phones") }}
+            <span class="count">{{ _("Records") }}: {{ phones | length }}</span>
+        </h2>
+        {% if phones %}
+        <div class="table-scroll">
+            <table>
+                <thead><tr><th>{{ _("Phone number") }}</th><th>{{ _("Type") }}</th></tr></thead>
+                <tbody>
+                    {% for p in phones %}
+                    <tr>
+                        <td class="code">{{ p.phone_number }}</td>
+                        <td>{{ _("Primary") if p.is_primary else _("Additional") }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty">{{ _("No phone numbers are registered for this citizen.") }}</p>
+        {% endif %}
+    </section>
+
+    <section class="part">
+        <h2>
+            <span class="num">3.</span> {{ _("Service applications") }}
+            <span class="count">{{ _("Records") }}: {{ applications | length }}</span>
+        </h2>
+        {% if applications %}
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>{{ _("No.") }}</th>
+                        <th>{{ _("Date") }}</th>
+                        <th>{{ _("Service") }}</th>
+                        <th>{{ _("Institution") }}</th>
+                        <th>{{ _("Status") }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in applications %}
+                    <tr>
+                        <td class="code"><a href="/workspace/applications/{{ a.application_id }}">{{ a.application_id | app_ref }}</a></td>
+                        <td class="code">{{ a.application_date.strftime("%d.%m.%Y") }}</td>
+                        <td>{{ a.service_name }}{% if a.comment %}<small>{{ a.comment }}</small>{% endif %}</td>
+                        <td>{{ a.institution or "—" }}{% if a.city %}<small>{{ a.city }}</small>{% endif %}</td>
+                        <td><span class="status status-{{ a.status }}">{{ a.status | status_label }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty">{{ _("This citizen has not applied for any services.") }}</p>
+        {% endif %}
+    </section>
+
+    <section class="part">
+        <h2>
+            <span class="num">4.</span> {{ _("Issued documents") }}
+            <span class="count">{{ _("Records") }}: {{ documents | length }}</span>
+        </h2>
+        {% if documents %}
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>{{ _("Document") }}</th>
+                        <th>{{ _("Number") }}</th>
+                        <th>{{ _("Valid") }}</th>
+                        <th>{{ _("Processed by") }}</th>
+                        <th>{{ _("Status") }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for d in documents %}
+                    <tr>
+                        <td>{{ d.document_type }}</td>
+                        <td class="code"><a href="/documents/{{ d.document_id }}">{{ d.document_number or _("Open document") }}</a></td>
+                        <td class="code">
+                            {% if d.issue_date %}{{ d.issue_date.strftime("%d.%m.%Y") }}{% else %}—{% endif %}
+                            {% if d.expiry_date %}<small>{{ _("until") }} {{ d.expiry_date.strftime("%d.%m.%Y") }}</small>{% endif %}
+                        </td>
+                        <td>{{ d.official or "—" }}{% if d.position %}<small>{{ d.position }}</small>{% endif %}</td>
+                        <td><span class="status status-{{ d.status }}">{{ d.status | status_label }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty">{{ _("No documents have been issued to this citizen.") }}</p>
+        {% endif %}
+    </section>
+
+    <footer class="sheet-foot">
+        {{ _("This extract was generated automatically from registry records at the time of the request.") }}
+        {{ _("Student project document; it has no legal force.") }}
+    </footer>
+</article>
+{% endblock %}

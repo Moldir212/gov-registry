@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}{{ ministry.name }} · Unified State Registry{% endblock %}
+
+{% block styles %}
+<style>
+    .facts { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 8px; font-size: 15px; }
+    .facts div { display: flex; gap: 8px; }
+    .facts dt { color: var(--ink-soft); }
+    .facts dd { margin: 0; font-weight: 600; }
+    td a { font-weight: 600; text-decoration: none; }
+    td a:hover { text-decoration: underline; }
+</style>
+{% endblock %}
+
+{% block content %}
+<nav class="crumbs" aria-label="{{ _("Breadcrumb") }}">
+    <a href="/">{{ _("Home") }}</a> / <a href="/directory">{{ _("Directory") }}</a> / {{ ministry.name }}
+</nav>
+
+<header class="page-head">
+    <h1>{{ ministry.name }}</h1>
+    <dl class="facts">
+        <div><dt>{{ _("Minister") }}</dt><dd>{{ ministry.minister_name or "—" }}</dd></div>
+        <div><dt>{{ _("Established") }}</dt><dd>{{ ministry.established_year or "—" }}</dd></div>
+        <div><dt>{{ _("Institutions") }}</dt><dd>{{ institutions | length }}</dd></div>
+    </dl>
+</header>
+
+<h2 class="section-title">{{ _("Institutions") }}</h2>
+{% if institutions %}
+<div class="panel table-scroll">
+    <table>
+        <thead>
+            <tr>
+                <th>{{ _("Institution") }}</th>
+                <th>{{ _("Type") }}</th>
+                <th>{{ _("City") }}</th>
+                <th class="num">{{ _("Staff") }}</th>
+                <th class="num">{{ _("Services") }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for i in institutions %}
+            <tr>
+                <td><a href="/directory/institution/{{ i.institution_id }}">{{ i.name }}</a>{% if i.address %}<small>{{ i.address }}</small>{% endif %}</td>
+                <td>{{ _(category_names.get(i.type, i.type)) }}</td>
+                <td>{{ i.city }}</td>
+                <td class="num">{{ i.officials }}</td>
+                <td class="num">{{ i.services }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p class="empty">{{ _("No institutions are registered under this ministry.") }}</p>
+{% endif %}
+{% endblock %}
