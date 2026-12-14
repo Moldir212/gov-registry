@@ -1,0 +1,25 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editors and OS
+.vscode/
+.DS_Store
+
+# Local reports and first prototype (not part of the application)
+schema_report.txt
+test_results.txt
+registry.db
+init_db.py
+init_db_pg.py
+templates/school_apply.html
+templates/school_apply_done.html
+templates/ profile.html
+
+# Cloudflare tunnel binary
+cloudflared
